@@ -1,5 +1,6 @@
 import { subscribe } from "@/app/actions";
 import type { ContentBlock } from "@/lib/api/articles";
+import { getPublication } from "@/lib/api/publication";
 import { isSubscribed } from "@/lib/subscription";
 import { ContentBlocks } from "./content-blocks";
 import { SubmitButton } from "./submit-button";
@@ -7,6 +8,7 @@ import { SubmitButton } from "./submit-button";
 export async function ArticleBody({ content }: { content: ContentBlock[] }) {
   if (await isSubscribed()) return <ContentBlocks blocks={content} />;
 
+  const { publicationName } = await getPublication();
   const teaser = content.find((block) => block.type === "paragraph");
   return (
     <div>
@@ -22,7 +24,7 @@ export async function ArticleBody({ content }: { content: ContentBlock[] }) {
           Subscribe to keep reading
         </h2>
         <p className="mx-auto mt-3 max-w-md text-muted-foreground">
-          Get full access to every Vercel Daily story. It is free, needs no account, and lasts for this browser session.
+          Get full access to every {publicationName} story. It is free, needs no account, and lasts for this browser session.
         </p>
         <form action={subscribe} className="mt-6">
           <SubmitButton size="lg" pendingLabel="Subscribing…">

@@ -2,11 +2,12 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
+import type { Category } from "@/lib/api/articles";
 
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 300;
 
-export function SearchForm({ categories, children }: { categories: string[]; children: React.ReactNode }) {
+export function SearchForm({ categories, children }: { categories: Category[]; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -83,8 +84,8 @@ export function SearchForm({ categories, children }: { categories: string[]; chi
             className="h-12 w-full rounded-full border border-border bg-background px-5 text-base outline-none focus:border-foreground"
           >
             <option value="">All categories</option>
-            {categories.map((name) => (
-              <option key={name} value={name}>
+            {categories.map(({ slug, name }) => (
+              <option key={slug} value={slug}>
                 {name}
               </option>
             ))}

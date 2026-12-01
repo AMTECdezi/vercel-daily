@@ -1,8 +1,4 @@
 import { z } from "zod";
-import { mockApi } from "./mock";
-
-const API_URL = process.env.VERCEL_DAILY_API_URL;
-const BYPASS_TOKEN = process.env.VERCEL_DAILY_API_BYPASS_TOKEN;
 
 export class ApiError extends Error {
   constructor(
@@ -14,13 +10,15 @@ export class ApiError extends Error {
 }
 
 export function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  if (!API_URL) return mockApi(path, init);
+  const apiUrl = process.env.VERCEL_DAILY_API_URL;
+  if (!apiUrl) throw new Error("VERCEL_DAILY_API_URL is not set");
 
   const headers = new Headers(init.headers);
   headers.set("accept", "application/json");
-  if (BYPASS_TOKEN) headers.set("x-vercel-protection-bypass", BYPASS_TOKEN);
+  const bypassToken = process.env.VERCEL_DAILY_API_BYPASS_TOKEN;
+  if (bypassToken) headers.set("x-vercel-protection-bypass", bypassToken);
 
-  return fetch(`${API_URL}${path}`, { ...init, headers });
+  return fetch(`${apiUrl}${path}`, { ...init, headers });
 }
 
 const envelopeSchema = z.object({ success: z.literal(true), data: z.unknown() });

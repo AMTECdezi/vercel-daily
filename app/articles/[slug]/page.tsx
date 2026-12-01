@@ -5,34 +5,35 @@ import { Suspense } from "react";
 import { ArticleBody, ArticleBodySkeleton } from "@/components/article-body";
 import { ArticleMeta } from "@/components/article-meta";
 import { TrendingArticles, TrendingArticlesSkeleton } from "@/components/trending-articles";
-import { getArticle, getArticles } from "@/lib/api/articles";
-import { openGraphDefaults } from "@/lib/site";
+import { getAllArticles, getArticle, getCategories } from "@/lib/api/articles";
+import { getPublication } from "@/lib/api/publication";
 
 type Params = PageProps<"/articles/[slug]">["params"];
 
 export async function generateStaticParams() {
-  const articles = await getArticles();
+  const articles = await getAllArticles();
   return articles.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/articles/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticle(slug);
+  const [article, publication, categories] = await Promise.all([getArticle(slug), getPublication(), getCategories()]);
   if (!article) notFound();
+  const section = categories.find((category) => category.slug === article.category)?.name ?? article.category;
 
   return {
     title: article.title,
     description: article.excerpt,
     alternates: { canonical: `/articles/${article.slug}` },
     openGraph: {
-      ...openGraphDefaults,
+      siteName: publication.publicationName,
       type: "article",
       url: `/articles/${article.slug}`,
       title: article.title,
       description: article.excerpt,
       publishedTime: article.publishedAt,
       authors: [article.author.name],
-      section: article.category,
+      section,
       tags: article.tags,
       images: [{ url: article.image, alt: article.title }],
     },
@@ -69,7 +70,13 @@ async function Article({ params }: { params: Params }) {
         <h1 className="mt-3 font-serif text-3xl leading-tight font-semibold text-balance sm:text-5xl">{article.title}</h1>
         <p className="mt-4 text-lg text-muted-foreground sm:text-xl">{article.excerpt}</p>
         <div className="mt-6 flex items-center gap-3">
-          <Image src={article.author.avatar} alt="" width={40} height={40} className="size-10 rounded-full object-cover" />
+          {article.author.avatar ? (
+            <Image src={article.author.avatar} alt="" width={40} height={40} className="size-10 rounded-full object-cover" />
+          ) : (
+            <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold">
+              {initials(article.author.name)}
+            </span>
+          )}
           <p className="text-sm">
             By <span className="font-semibold">{article.author.name}</span>
           </p>
@@ -97,7 +104,17 @@ async function Article({ params }: { params: Params }) {
 
 async function Trending({ params }: { params: Params }) {
   const { slug } = await params;
-  return <TrendingArticles excludeSlug={slug} />;
+  const article = await getArticle(slug);
+  if (!article) return null;
+  return <TrendingArticles excludeId={article.id} />;
+}
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((word) => word.charAt(0))
+    .join("")
+    .slice(0, 2);
 }
 
 function ArticleSkeleton() {

@@ -3,9 +3,8 @@ import Link from "next/link";
 import { getTrendingArticles } from "@/lib/api/articles";
 import { ArticleMeta } from "./article-meta";
 
-export async function TrendingArticles({ excludeSlug }: { excludeSlug: string }) {
-  const articles = await getTrendingArticles();
-  const trending = articles.filter((article) => article.slug !== excludeSlug).slice(0, 4);
+export async function TrendingArticles({ excludeId }: { excludeId: string }) {
+  const trending = (await getTrendingArticles(excludeId)).slice(0, 4);
 
   return (
     <section aria-labelledby="trending-heading">

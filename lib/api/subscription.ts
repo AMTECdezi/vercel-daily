@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { apiFetch, ApiError, parseData } from "./client";
 
-const statusSchema = z.object({ isSubscribed: z.boolean() });
+const subscriptionSchema = z.object({ status: z.enum(["active", "inactive"]) });
 
 function withToken(token: string): RequestInit["headers"] {
   return { "x-subscription-token": token };
@@ -19,13 +19,15 @@ export async function createSubscription(): Promise<string> {
 
 export async function isSubscriptionActive(token: string): Promise<boolean> {
   const response = await apiFetch("/subscription", { headers: withToken(token), cache: "no-store" });
-  if (response.status === 401 || response.status === 404) return false;
+  if (response.status === 400 || response.status === 404) return false;
   if (!response.ok) throw new ApiError("/subscription", response.status);
-  const { isSubscribed } = await parseData(response, statusSchema);
-  return isSubscribed;
+  const { status } = await parseData(response, subscriptionSchema);
+  return status === "active";
 }
 
 export async function cancelSubscription(token: string): Promise<void> {
   const response = await apiFetch("/subscription", { method: "DELETE", headers: withToken(token) });
-  if (!response.ok && response.status !== 404) throw new ApiError("/subscription", response.status);
+  if (!response.ok && response.status !== 400 && response.status !== 404) {
+    throw new ApiError("/subscription", response.status);
+  }
 }
