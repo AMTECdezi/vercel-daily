@@ -149,6 +149,6 @@ The contract is `GET /articles` (with `?featured=true`), `GET /articles/{slug}`,
 
 ## Known limits
 
-- An unknown article slug shows the not-found page. Because the page shell may already be streaming when the lookup fails, the HTTP status can be 200 with a `noindex` tag rather than 404.
+- An unknown article slug shows the not-found page and returned 404 on Vercel. The lookup happens inside a `<Suspense>` boundary, so if the shell has already started streaming the status can be 200 with a `noindex` tag instead; `next start` locally showed both.
 - The mock subscription is stateless: it accepts any token it issued. Unsubscribing still works because the cookie is deleted.
 - The API contract was built from the endpoint list and response shapes above, before the official API docs were available.
