@@ -13,8 +13,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+      { protocol: "https", hostname: "i8qy5y6gxkdgdcv9.public.blob.vercel-storage.com" },
     ],
   },
   async headers() {

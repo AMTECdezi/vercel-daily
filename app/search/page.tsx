@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ArticleCard, ArticleGrid, ArticleGridSkeleton } from "@/components/article-card";
 import { SearchForm, SearchFormSkeleton } from "@/components/search-form";
-import { getCategories, searchArticles, SEARCH_RESULT_LIMIT } from "@/lib/api/articles";
-import { openGraphDefaults } from "@/lib/site";
+import { type Category, getCategories, searchArticles, SEARCH_RESULT_LIMIT } from "@/lib/api/articles";
+import { getPublication } from "@/lib/api/publication";
 
-const description = "Search every Vercel Daily story by keyword and category.";
-
-export const metadata: Metadata = {
-  title: "Search",
-  description,
-  alternates: { canonical: "/search" },
-  openGraph: { ...openGraphDefaults, type: "website", url: "/search", title: "Search | Vercel Daily", description },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { publicationName } = await getPublication();
+  const description = `Search every ${publicationName} story by keyword and category.`;
+  return {
+    title: "Search",
+    description,
+    alternates: { canonical: "/search" },
+    openGraph: { siteName: publicationName, type: "website", url: "/search", title: `Search | ${publicationName}`, description },
+  };
+}
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const categories = await getCategories();
@@ -29,7 +31,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         }
       >
         <SearchForm categories={categories}>
-          <SearchResults searchParams={searchParams} />
+          <SearchResults searchParams={searchParams} categories={categories} />
         </SearchForm>
       </Suspense>
     </div>
@@ -40,17 +42,23 @@ function firstValue(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
 
-async function SearchResults({ searchParams }: { searchParams: PageProps<"/search">["searchParams"] }) {
+async function SearchResults({
+  searchParams,
+  categories,
+}: {
+  searchParams: PageProps<"/search">["searchParams"];
+  categories: Category[];
+}) {
   const params = await searchParams;
   const query = firstValue(params.q);
-  const category = firstValue(params.category);
-  const articles = await searchArticles({ query, category });
+  const category = categories.find(({ slug }) => slug === firstValue(params.category));
+  const articles = await searchArticles({ query, category: category?.slug ?? "" });
   const isFiltered = Boolean(query || category);
 
   return (
     <section aria-labelledby="results-heading">
       <h2 id="results-heading" aria-live="polite" className="mb-6 text-sm text-muted-foreground">
-        {isFiltered ? describeResults({ count: articles.length, query, category }) : "Latest articles"}
+        {isFiltered ? describeResults({ count: articles.length, query, category: category?.name ?? "" }) : "Latest articles"}
       </h2>
       {articles.length > 0 ? (
         <ArticleGrid>

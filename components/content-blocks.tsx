@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ContentBlock } from "@/lib/api/articles";
+import { InlineMarkdown } from "./inline-markdown";
 
 export function ContentBlocks({ blocks }: { blocks: ContentBlock[] }) {
   return (
@@ -14,14 +15,32 @@ export function ContentBlocks({ blocks }: { blocks: ContentBlock[] }) {
 function Block({ block }: { block: ContentBlock }) {
   switch (block.type) {
     case "paragraph":
-      return <p>{block.text}</p>;
-    case "heading":
-      return <h2 className="pt-4 font-sans text-2xl font-semibold tracking-tight">{block.text}</h2>;
+      return (
+        <p>
+          <InlineMarkdown text={block.text} />
+        </p>
+      );
+    case "heading": {
+      const Heading = block.level === 2 ? "h2" : "h3";
+      return (
+        <Heading className={`pt-4 font-sans font-semibold tracking-tight ${block.level === 2 ? "text-2xl" : "text-xl"}`}>
+          <InlineMarkdown text={block.text} />
+        </Heading>
+      );
+    }
+    case "blockquote":
+      return (
+        <blockquote className="border-l-4 border-accent pl-5 italic">
+          <InlineMarkdown text={block.text} />
+        </blockquote>
+      );
     case "unordered-list":
       return (
         <ul className="list-disc space-y-2 pl-6 marker:text-muted-foreground">
           {block.items.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item}>
+              <InlineMarkdown text={item} />
+            </li>
           ))}
         </ul>
       );
@@ -29,11 +48,14 @@ function Block({ block }: { block: ContentBlock }) {
       return (
         <ol className="list-decimal space-y-2 pl-6 marker:text-muted-foreground">
           {block.items.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item}>
+              <InlineMarkdown text={item} />
+            </li>
           ))}
         </ol>
       );
     case "image":
+      if (!block.src) return null;
       return (
         <figure>
           <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-muted">

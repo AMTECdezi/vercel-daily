@@ -1,11 +1,12 @@
 import { ImageResponse } from "next/og";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { getPublication } from "@/lib/api/publication";
 
-export const alt = SITE_NAME;
+export const alt = "Vercel Daily News";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const { publicationName, seo } = await getPublication();
   return new ImageResponse(
     (
       <div
@@ -24,8 +25,8 @@ export default function OpengraphImage() {
           Daily news
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 112, fontWeight: 700, letterSpacing: -3 }}>{SITE_NAME}</div>
-          <div style={{ fontSize: 36, color: "#bdbdbb", maxWidth: 900 }}>{SITE_DESCRIPTION}</div>
+          <div style={{ fontSize: 104, fontWeight: 700, letterSpacing: -3 }}>{publicationName}</div>
+          <div style={{ fontSize: 34, color: "#bdbdbb", maxWidth: 1000 }}>{seo.defaultDescription}</div>
         </div>
       </div>
     ),

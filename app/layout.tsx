@@ -4,7 +4,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { openGraphDefaults, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { getPublication } from "@/lib/api/publication";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geist = Geist({
@@ -17,17 +18,23 @@ const newsreader = Newsreader({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
-  description: SITE_DESCRIPTION,
-  openGraph: { ...openGraphDefaults, type: "website", title: SITE_NAME, description: SITE_DESCRIPTION },
-  twitter: { card: "summary_large_image" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { publicationName, seo } = await getPublication();
+  return {
+    metadataBase: new URL(SITE_URL),
+    applicationName: publicationName,
+    title: { default: seo.defaultTitle, template: seo.titleTemplate },
+    description: seo.defaultDescription,
+    openGraph: { siteName: publicationName, type: "website", title: seo.defaultTitle, description: seo.defaultDescription },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { language } = await getPublication();
+
   return (
-    <html lang="en" className={`${geist.variable} ${newsreader.variable} antialiased`}>
+    <html lang={language} className={`${geist.variable} ${newsreader.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col font-sans">
         <SiteHeader />
         <main className="flex-1">{children}</main>
